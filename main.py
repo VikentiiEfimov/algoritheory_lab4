@@ -1,9 +1,14 @@
 import sys
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
-    QTabWidget, QLabel, QLineEdit, QPushButton, QTextEdit, QMessageBox
+    QTabWidget, QLabel, QLineEdit, QPushButton, QTextEdit, QMessageBox, QSpinBox
 )
-from tasks import get_first_abs_values, get_passwords, get_first_three_products
+from tasks import (
+    get_first_abs_values,
+    get_passwords,
+    get_first_three_products,
+    benchmark_passwords
+)
 
 
 class Lab4App(QMainWindow):
@@ -18,10 +23,12 @@ class Lab4App(QMainWindow):
         self.init_tab1()
         self.init_tab2()
         self.init_tab3()
+        self.init_tab_benchmark()
 
     def show_error(self, message: str):
         QMessageBox.critical(self, "Ошибка ввода", message)
 
+    # --- Вкладка 1: Модули чисел ---
     def init_tab1(self):
         tab = QWidget()
         layout = QVBoxLayout()
@@ -56,6 +63,7 @@ class Lab4App(QMainWindow):
         except ValueError as e:
             self.show_error(f"Некорректные данные: {e}")
 
+    # --- Вкладка 2: Генератор паролей ---
     def init_tab2(self):
         tab = QWidget()
         layout = QVBoxLayout()
@@ -79,6 +87,7 @@ class Lab4App(QMainWindow):
         except Exception as e:
             self.show_error(str(e))
 
+    # --- Вкладка 3: Попарное перемножение ---
     def init_tab3(self):
         tab = QWidget()
         layout = QVBoxLayout()
@@ -110,6 +119,47 @@ class Lab4App(QMainWindow):
             self.output_tab3.setText(f"Первые 3 произведения:\n{res}")
         except ValueError as e:
             self.show_error(f"Ошибка: {e}")
+
+    # --- Вкладка 4: Well-done (Бенчмарк) ---
+    def init_tab_benchmark(self):
+        tab = QWidget()
+        layout = QVBoxLayout()
+
+        layout.addWidget(QLabel("Сравнение обычного и многопроцессного генераторов паролей:"))
+
+        count_layout = QHBoxLayout()
+        count_layout.addWidget(QLabel("Количество паролей:"))
+        self.spin_count = QSpinBox()
+        self.spin_count.setRange(10_000, 1_000_000)
+        self.spin_count.setSingleStep(50_000)
+        self.spin_count.setValue(200_000)
+        count_layout.addWidget(self.spin_count)
+        layout.addLayout(count_layout)
+
+        btn = QPushButton("Запустить тест производительности")
+        btn.clicked.connect(self.run_benchmark)
+        layout.addWidget(btn)
+
+        self.output_bench = QTextEdit()
+        self.output_bench.setReadOnly(True)
+        layout.addWidget(self.output_bench)
+
+        tab.setLayout(layout)
+        self.tabs.addTab(tab, "Well-done (Бенчмарк)")
+
+    def run_benchmark(self):
+        count = self.spin_count.value()
+        self.output_bench.setText("Выполняется замер производительности, подождите...")
+        QApplication.processEvents()
+
+        res = benchmark_passwords(count=count)
+        text = (
+            f"Сгенерировано паролей: {count}\n"
+            f"Обычный генератор: {res['sequential_sec']} сек.\n"
+            f"Параллельный генератор (4 процесса): {res['parallel_sec']} сек.\n"
+            f"Ускорение: {res['speedup']}x"
+        )
+        self.output_bench.setText(text)
 
 
 if __name__ == "__main__":

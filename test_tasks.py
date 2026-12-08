@@ -4,7 +4,8 @@ from tasks import (
     get_first_abs_values,
     password_generator,
     get_passwords,
-    get_first_three_products
+    get_first_three_products,
+    parallel_password_generator
 )
 
 
@@ -44,3 +45,8 @@ def test_pairwise_multiply_short_list():
     with pytest.raises(ValueError):
         get_first_three_products([1, 2], [3, 4])
 
+
+def test_parallel_passwords():
+    res = list(parallel_password_generator(total_count=100, length=12, workers=2))
+    assert len(res) == 100
+    assert all(len(p) == 12 for p in res)
